@@ -1,11 +1,11 @@
 import requests
 
-from config import URL
+from config import URL_API
 
 
 def sanity_check():
     try:
-        sanity = requests.get(url=f"{URL}/health").json()
+        sanity = requests.get(url=f"{URL_API}/health").json()
         if sanity.get("status") == "200":
             return True
         else:

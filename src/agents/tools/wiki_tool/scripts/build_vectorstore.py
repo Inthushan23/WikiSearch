@@ -17,6 +17,11 @@ from ..client import qdrant_cli
 
 
 def _init_vecstore():
+    """Initialize the Qdrant collection if the client is available.
+
+    Returns:
+        bool: True if the collection is ready, False otherwise.
+    """
     if not qdrant_cli:
         return False
 
@@ -32,6 +37,7 @@ def _init_vecstore():
 
 
 def create_embeddings():
+    """Generate embeddings from Wikipedia articles and store them in Qdrant."""
     # Init process
     points = []
     vec_init_state = _init_vecstore()
@@ -71,16 +77,6 @@ def create_embeddings():
         point = models.PointStruct(id=id, vector=vec, payload={"title": title})
 
         points.append(point)
-
-    # for id, title in tqdm.tqdm(enumerate(titles_lst)):
-    #     ctx_title = add_context(title = title, p = 0.75, thresh = 400)
-    #     norm_ctx_title = normalize(ctx_title)
-
-    #     vec = ecd.encode(norm_ctx_title)
-
-    #     point = models.PointStruct(id = id, vector = vec, payload={"title": title})
-    #     points.append(point)
-
     qdrant_cli.upload_points(
         collection_name=COLLECTION_NAME, points=points, batch_size=32
     )

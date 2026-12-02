@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
 
-from agents.io import format_question
+from utils import format_question
 from api.schemas import UserRequest, ConfigGraph
 from agents.graphs_manager import GraphManager
 

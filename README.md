@@ -1,183 +1,218 @@
 # WikiSearch
 
-**A fully local, Wikipedia-grounded question-answering assistant.**
-A local LLM (Ollama) orchestrated by a LangGraph agent retrieves relevant Wikipedia articles through semantic search (Qdrant + BGE-M3) before answering, so responses are grounded in real sources instead of the model's memory alone.
+**A local question-answering assistant grounded in Wikipedia.**
+
+WikiSearch uses Ollama, LangGraph, Qdrant, and the `BAAI/bge-m3` embedding model to retrieve relevant Wikipedia articles before generating an answer. Three interfaces are available: Chainlit, FastAPI, and a terminal client.
 
 ## Features
 
-- **Local-first**: the LLM runs through Ollama, the vector store through Qdrant.
-- **Agentic tool calling**: a LangGraph agent decides when a Wikipedia lookup is needed, calls the tool, and loops until it can answer.
-- **Semantic title retrieval (RAG)**: article titles are embedded with `BAAI/bge-m3` (multilingual) and stored in Qdrant; a similarity threshold filters out weak matches.
-- **Live page content**: once titles are selected, the page content is fetched from Wikipedia and passed to the LLM as tool output.
-- **Conversation memory**: LangGraph `MemorySaver` checkpointing keeps context across turns.
-- **Three interfaces**: Chainlit chat UI, REST API (FastAPI) and a terminal CLI.
-- **Data tooling**: scripts to build and update the vector store, and a Wikipedia category crawler to collect article titles.
+- **Local execution**: Ollama models and Qdrant vector storage.
+- **Tool calling**: LangGraph determines when to search Wikipedia.
+- **Semantic search**: retrieves article titles using embeddings, followed by similarity threshold filtering.
+- **French Wikipedia content**: selected pages are added as context for answer generation.
+- **Conversation memory**: conversation history is maintained using `thread_id`.
+- **Multiple interfaces**: web chat, REST API, and terminal client.
+- **Data utilities**: vector index creation and updates, CSV processing, and Wikipedia category exploration.
 
 ## Architecture
 
-```
-            ┌─────────────┐
- User ────▶ │  Interface  │  Chainlit UI · CLI · REST (FastAPI)
-            └──────┬──────┘
-                   ▼
-            ┌─────────────┐
-            │  LangGraph  │◀───────────────────────────┐
-            │   agent     │                            │
-            │ (ChatOllama)│                            │
-            └──────┬──────┘                            │
-        tool call? │                                   │
-          yes ▼    └── no ──▶ final answer             │
-       ┌──────────────┐                                │
-       │ ToolNode     │                                │
-       │ wikipedia_   │──▶ Qdrant (title embeddings)   │
-       │ search       │──▶ Wikipedia-API (page content)│
-       └──────┬───────┘                                │
-              └──────────── tool output ───────────────┘
-```
-
-## Project structure
-
-```
-wikipedia-agent/
-├── README.md
-├── Makefile
-├── pyproject.toml
-├── requirements.txt
-├── uv.lock
-├── main.py
-├── auth.yaml
-├── chainlit.md                 # Chainlit welcome page
-├── models/
-│   └── Modelfile.txt           # Ollama model definition
-└── src/
-    ├── config.py               # Model, Ollama and API URLs
-    ├── api/
-    │   ├── endpoints.py        # FastAPI: GET /health, POST /ask
-    │   └── schemas.py          # Request/response schemas
-    ├── cli/
-    │   └── cli.py              # Terminal client
-    ├── ui/
-    │   └── ui.py               # Chainlit front end
-    ├── agents/
-    │   ├── agent_state.py      # LangGraph state
-    │   ├── graph_agent.py      # Graph + Ollama tool-calling agent
-    │   ├── graphs_manager.py   # Graph management
-    │   ├── io.py               # Question formatting
-    │   └── tools/
-    │       └── wiki_tool/
-    │           ├── client.py   # Qdrant client
-    │           ├── config.py   # Collection, encoder, RAG thresholds
-    │           ├── main.py     # wikipedia_search tool
-    │           ├── wiki_utils.py
-    │           ├── data/       # Title lists
-    │           ├── domain/
-    │           │   ├── ai/
-    │           │   │   ├── build_vectorstore.py
-    │           │   │   └── rag.py
-    │           │   ├── search/
-    │           │   │   ├── wiki_fetch.py
-    │           │   │   └── wiki_search.py
-    │           │   └── wiki_search.py
-    │           └── scripts/
-    │               ├── build_vectorstore.py
-    │               ├── update_vectorstore.py
-    │               ├── process_csv.py
-    │               └── wikipedia_category_crawler.py
-    └── utils/
-        ├── checking.py
-        ├── cli_responses.py
-        ├── loader_utils/
-        └── transform_utils/
+```text
+Chainlit / API / CLI
+          │
+          ▼
+      FastAPI
+          │
+          ▼
+      LangGraph
+          │
+          ├── Direct response ──► Ollama
+          │
+          └── wikipedia_search call
+                         │
+                         ├── Qdrant: title retrieval
+                         └── Wikipedia: content retrieval
+                                     │
+                                     └── Context ──► Ollama
 ```
 
-## Prerequisites
+The main components are:
 
-- **Python 3.12+**
-- **[uv](https://docs.astral.sh/uv/)** (recommended package manager)
-- **[Ollama](https://ollama.com/)** running locally (default: `http://localhost:11434`)
-- **[Qdrant](https://qdrant.tech/)** (default: `http://localhost:6333`), e.g. via Docker:
+| Component                                                   | Role                                     |
+| ----------------------------------------------------------- | ---------------------------------------- |
+| `src/api/endpoints.py`                                    | FastAPI endpoints and response streaming |
+| `src/agents/graph_agent.py`                               | LangGraph workflow with Wikipedia tool   |
+| `src/agents/graphs_manager.py`                            | Model-specific graph management          |
+| `src/agents/tools/wiki_tool/main.py`                      | Definition of `wikipedia_search`       |
+| `src/agents/tools/wiki_tool/domain/ai/rag.py`             | Semantic search in Qdrant                |
+| `src/agents/tools/wiki_tool/domain/search/wiki_search.py` | Wikipedia content retrieval              |
+| `src/ui/app.py`                                           | Chainlit user interface                  |
+| `src/cli/cli.py`                                          | Terminal client entry point              |
 
-  ```bash
-  docker run -p 6333:6333 -v qdrant_storage:/qdrant/storage qdrant/qdrant
-  ```
+## Requirements
+
+- Python 3.12
+- Ollama with the models used in the interface available locally
+- Qdrant accessible locally
+- `uv` (recommended)
+
+Models available in the Chainlit interface:
+
+- `qwen3.5:4b`
+- `llama3.2:3b`
+- `lfm3:1.7b`
 
 ## Installation
 
-```bash
-git clone https://github.com/Inthushan23/WikiSearch.git
-cd WikiSearch
+### Using uv
+
+```powershell
 uv sync
 ```
 
-Without uv:
+### Using pip
 
-```bash
+```powershell
 python -m venv .venv
-source .venv/bin/activate      # Windows: .venv\Scripts\Activate.ps1
-pip install -e .
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e .
 ```
 
-Text normalization uses NLTK stopwords (French). Download them once:
+Download the NLTK stop words used for text normalization:
 
-```bash
+```powershell
 python -c "import nltk; nltk.download('stopwords')"
 ```
 
 ## Configuration
 
-**`src/config.py`**
+All settings can be customized through environment variables.
 
-| Variable      | Default                    | Description                        |
-| ------------- | -------------------------- | ---------------------------------- |
-| `AGENT_URL` | `http://localhost:11434` | Ollama base URL                    |
-| `URL`       | `http://localhost:8000`  | FastAPI base URL (used by the CLI) |
+### Ollama and API
 
-**`src/agents/tools/wiki_tool/config.py`**
+Defined in `src/config.py`.
 
-| Variable          | Default                   | Description                   |
-| ----------------- | ------------------------- | ----------------------------- |
-| `QDRANT_URL`    | `http://localhost:6333` | Qdrant endpoint               |
-| `ENCODER_MODEL` | `BAAI/bge-m3`           | Sentence-transformers encoder |
+| Variable             | Default                    | Description                                           |
+| -------------------- | -------------------------- | ----------------------------------------------------- |
+| `URL_OLLAMA`       | `http://localhost:11434` | Ollama server address                                 |
+| `URL_API`          | `http://localhost:8000`  | API address used by Chainlit and the CLI              |
+| `RESPONSE_LATENCY` | `0.075`                  | Delay between streamed fragments displayed by the CLI |
 
-## Usage
+### Wikipedia Search
 
-### 1. Build the vector store (first run)
+Defined in `src/agents/tools/wiki_tool/config.py`.
 
-```bash
-uv run python src/agents/tools/wiki_tool/scripts/build_vectorstore.py
+| Variable                  | Default                                | Description                             |
+| ------------------------- | -------------------------------------- | --------------------------------------- |
+| `URL_QDRANT`            | `http://localhost:6333`              | Qdrant server address                   |
+| `COLLECTION_NAME`       | `col_wiki_titles`                    | Vector collection name                  |
+| `WIKI_FILE_PATH`        | `.../data/paris_articles_titles.txt` | File containing the titles to index     |
+| `ENCODER_MODEL`         | `BAAI/bge-m3`                        | Embedding model                         |
+| `VEC_SIZE`              | `1024`                               | Vector dimension                        |
+| `RAG_THRESHOLD`         | `0.6`                                | Minimum similarity score                |
+| `RAG_RETRIEVE_LIMIT`    | `10`                                 | Maximum number of titles to retrieve    |
+| `MAX_WORKERS`           | `3`                                  | Number of parallel Wikipedia requests   |
+| `CONTENT_LENGTH_THRESH` | `2000`                               | Content length threshold for truncation |
+
+## Building the Qdrant Index
+
+From the project root directory:
+
+```powershell
+python src/agents/tools/wiki_tool/scripts/build_vectorstore.py
 ```
 
-Reads titles from `WIKI_FILE_PATH`, fetches Wikipedia summaries, encodes them with `ENCODER_MODEL` and upserts them into Qdrant. If the collection is missing, the first query creates and populates it automatically.
+The script:
 
-Other scripts in `src/agents/tools/wiki_tool/scripts/`:
+1. Reads article titles from `WIKI_FILE_PATH`.
+2. Retrieves Wikipedia summaries.
+3. Normalizes the text.
+4. Generates embeddings using `BAAI/bge-m3`.
+5. Creates or populates the `col_wiki_titles` collection.
 
-- `update_vectorstore.py`: refresh existing embeddings
-- `wikipedia_category_crawler.py`: collect article titles from Wikipedia categories
-- `process_csv.py`: process CSV title lists
+Related utilities:
 
-### 2. Start the API
+| Script                                    | Purpose                                           |
+| ----------------------------------------- | ------------------------------------------------- |
+| `scripts/wikipedia_category_crawler.py` | Collects article titles from Wikipedia categories |
 
-The Chainlit front end and the CLI both rely on the API, so start it first (from the repository root):
+## Running the Application
 
-```bash
-uv run uvicorn src.api.endpoints:agent_app --reload --host 127.0.0.1 --port 8000
+### FastAPI
+
+Start the API:
+
+```powershell
+uv run uvicorn src.api.endpoints:agent_app --host 127.0.0.1 --port 8000
 ```
 
-| Method   | Path                 | Description                                    |
-| -------- | -------------------- | ---------------------------------------------- |
-| `GET`  | `/health`          | Liveness check                                 |
-| `POST` | `/ask?user_req=…` | Runs the agent, returns `{"response": "…"}` |
+Available endpoints:
 
-### 3. Launch the Chainlit front end
+| Method   | Route             | Request body or parameters                                          |
+| -------- | ----------------- | ------------------------------------------------------------------- |
+| `GET`  | `/health`       | None                                                                |
+| `POST` | `/config-graph` | `{"model_name":"qwen3.5:4b"}`                                     |
+| `POST` | `/ask`          | `{"user_req":"...","model_name":"qwen3.5:4b","thread_id":"demo"}` |
 
-In a second terminal:
+Health check:
 
-```bash
-uv run chainlit run src/ui/ui.py -w --port 8001
+```powershell
+curl http://127.0.0.1:8000/health
 ```
 
-Then open **http://localhost:8001**. The `-w` flag enables auto-reload on file changes.
+### Chainlit Interface
 
-## Tech stack
+Start the API in one terminal, then launch Chainlit in another:
 
-Python · LangGraph · LangChain · Ollama · Qdrant · sentence-transformers (BGE-M3) · Wikipedia-API · FastAPI · Chainlit · uv
+```powershell
+uv run chainlit run src/ui/app.py --host 127.0.0.1 --port 8001 -w
+```
+
+Then open `http://127.0.0.1:8001`.
+
+Chainlit allows users to select from the models defined in `src/ui/config_ui.py`. Model selection triggers a call to `/config-graph`, while each user message is sent to `/ask` with the session ID used as `thread_id`.
+
+### Terminal Client
+
+With the API running:
+
+```powershell
+python -m src.cli.cli
+```
+
+Available commands:
+
+| Command   | Action           |
+| --------- | ---------------- |
+| `/help` | Displays help    |
+| `/bye`  | Exits the client |
+
+## Project Structure
+
+```text
+wikipedia-agent/
+├── src/
+│   ├── api/
+│   ├── agents/
+│   │   ├── graph_agent.py
+│   │   ├── graphs_manager.py
+│   │   └── tools/wiki_tool/
+│   ├── cli/
+│   ├── ui/
+│   └── config.py
+├── models/
+├── qdrant_storage/
+├── chainlit.md
+├── pyproject.toml
+├── requirements.txt
+├── uv.lock
+└── README.md
+```
+
+## Tech Stack
+
+Python · LangGraph · LangChain · Ollama · Qdrant · sentence-transformers · Wikipedia-API · FastAPI · Chainlit · uv
+
+## License
+
+No license has currently been specified in the repository.

@@ -2,6 +2,11 @@ import pandas as pd
 
 
 def process_csv(path: str) -> None:
+    """Read article titles from a CSV file and save them to a text file.
+
+    Args:
+        path (str): Path to the input CSV file.
+    """
     df = pd.read_csv(path)
     lst = df["title"].tolist()
     formatted_list = list(map(lambda x: x.replace(" ", "_"), lst))

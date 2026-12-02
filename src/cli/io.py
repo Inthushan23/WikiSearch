@@ -1,15 +1,10 @@
-from langchain_core.messages import HumanMessage
 import requests
-import time
 import sys
+import time
 
-from config import URL, RESPONCE_LATENCY
-from agents.utils.checking import sanity_check
-from agents.utils.cli_responses import help
-
-
-def format_question(user_quest):
-    return {"messages": [HumanMessage(content=user_quest)]}
+from config import URL_API, RESPONCE_LATENCY
+from .utils.checking import sanity_check
+from .utils.cli_responses import help
 
 
 def delete_last_line():
@@ -52,7 +47,7 @@ def conversation():
             write_thinking()
         try:
             with requests.post(
-                url=f"{URL}/ask", params={"user_req": user_req}, stream=True
+                url=f"{URL_API}/ask", params={"user_req": user_req}, stream=True
             ) as response:
                 for chunk in response.iter_content(
                     chunk_size=None, decode_unicode=True

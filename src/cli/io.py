@@ -1,15 +1,10 @@
-from langchain_core.messages import HumanMessage
 import requests
 import sys
 import time
 
 from config import URL_API, RESPONCE_LATENCY
-from agents.utils.checking import sanity_check
-from agents.utils.cli_responses import help
-
-
-def format_question(user_quest):
-    return {"messages": [HumanMessage(content=user_quest)]}
+from .utils.checking import sanity_check
+from .utils.cli_responses import help
 
 
 def delete_last_line():

@@ -14,5 +14,5 @@ TOOLS_PATH = SRC_PATH / "agents" / "tools"
 URL_OLLAMA = os.getenv("URL_OLLAMA", "http://localhost:11434")
 URL_API = os.getenv("URL_API", "http://localhost:8000")  # fastapi server
 
-
-RESPONCE_LATENCY: float = 0.075
+# CLI's parameter
+RESPONCE_LATENCY: float = float(os.getenv("RESPONSE_LATENCY", 0.075))

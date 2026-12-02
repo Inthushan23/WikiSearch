@@ -2,7 +2,7 @@ import chainlit as cl
 from chainlit.input_widget import Select
 import httpx
 
-from config import URL
+from config import URL_API
 
 
 @cl.on_chat_start
@@ -27,7 +27,7 @@ async def update_settings(settings):
     cl.user_session.set("MODEL", settings.get("MODEL"))
 
     async with httpx.AsyncClient(timeout=None) as client:
-        response = await client.post(url=URL + "/config-graph", json=payload)
+        response = await client.post(URL=URL_API + "/config-graph", json=payload)
 
         response.raise_for_status()
 
@@ -43,7 +43,7 @@ async def on_message(message: cl.Message):
     async with httpx.AsyncClient(timeout=None) as client:
         async with client.stream(
             "POST",
-            URL + "/ask",
+            URL_API + "/ask",
             json={
                 "user_req": message.content,
                 "model_name": model_name,

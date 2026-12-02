@@ -6,7 +6,7 @@ from langchain_ollama import ChatOllama
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.prebuilt import ToolNode
 
-from config import OLLAMA_URL
+from config import URL_OLLAMA
 from agents.agent_state import AgentState
 from agents.tools import wikipedia_search
 
@@ -27,11 +27,11 @@ def build_graph(model: str):
     tools = [wikipedia_search]
     tool_node = ToolNode(tools)
 
-    llm = ChatOllama(model=model, base_url=OLLAMA_URL)
+    llm = ChatOllama(model=model, base_url=URL_OLLAMA)
 
     llm = llm.bind_tools(tools=tools)
 
-    context_length = get_context_length(model_name=model, url=OLLAMA_URL)
+    context_length = get_context_length(model_name=model, url=URL_OLLAMA)
     max_context_length = int(context_length * 0.8)
 
     trimmer = RunnableLambda(

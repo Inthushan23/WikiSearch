@@ -3,7 +3,7 @@ import requests
 import time
 import sys
 
-from config import URL, RESPONCE_LATENCY
+from config import URL_API, RESPONCE_LATENCY
 from agents.utils.checking import sanity_check
 from agents.utils.cli_responses import help
 
@@ -52,7 +52,7 @@ def conversation():
             write_thinking()
         try:
             with requests.post(
-                url=f"{URL}/ask", params={"user_req": user_req}, stream=True
+                url=f"{URL_API}/ask", params={"user_req": user_req}, stream=True
             ) as response:
                 for chunk in response.iter_content(
                     chunk_size=None, decode_unicode=True

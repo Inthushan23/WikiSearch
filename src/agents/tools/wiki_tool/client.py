@@ -1,6 +1,6 @@
 from qdrant_client import QdrantClient
 
-from .config import QDRANT_URL
+from .config import URL_QDRANT
 
-
-qdrant_cli = QdrantClient(url=QDRANT_URL)  # client
+# Client init
+qdrant_cli = QdrantClient(url=URL_QDRANT)

@@ -12,6 +12,15 @@ from agents.tools import wikipedia_search
 
 
 def get_context_length(model_name: str, url: str) -> int:
+    """Get the maximum context length supported by the model.
+
+    Args:
+        model_name (str): Name of the Ollama model.
+        url (str): Ollama server URL.
+
+    Returns:
+        int: Maximum context length in tokens.
+    """
     client = ollama.Client(host=url)
 
     response = client.show(model_name)
@@ -24,6 +33,14 @@ def get_context_length(model_name: str, url: str) -> int:
 
 
 def build_graph(model: str):
+    """Build and compile the LangGraph agent workflow.
+
+    Args:
+        model (str): Name of the Ollama model to use.
+
+    Returns:
+        CompiledStateGraph: Compiled graph with conversation memory.
+    """
     tools = [wikipedia_search]
     tool_node = ToolNode(tools)
 
@@ -48,6 +65,7 @@ def build_graph(model: str):
     chain = trimmer | llm
 
     def response(state: AgentState):
+        """Generate the initial assistant response."""
         messages = [
             SystemMessage(
                 content="Tu es un assistant qui doit répondre aux requetes de l'utilisateur. Tu dois  toujours founir une réponse."
@@ -58,6 +76,7 @@ def build_graph(model: str):
         return {"messages": [res]}
 
     def route_tools(state: AgentState):
+        """Route the workflow based on the presence of tool calls."""
         print("HISTORIQUE: ", state["messages"])
         last_msg = state["messages"][-1]
         if getattr(last_msg, "tool_calls", None):
@@ -65,6 +84,7 @@ def build_graph(model: str):
         return END
 
     def agent(state: AgentState):
+        """Generate a response after tool execution."""
         messages = [*state["messages"]]
         res = chain.invoke(messages)
 

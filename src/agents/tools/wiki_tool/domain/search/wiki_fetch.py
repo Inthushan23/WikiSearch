@@ -3,6 +3,7 @@ import threading
 import wikipediaapi as wk
 
 
+# Creation of a local storage space for each thread
 _wiki_local = threading.local()
 
 
@@ -12,10 +13,18 @@ def get_wiki():
     return _wiki_local.wiki
 
 
-# On récupère le bloc d'introduction d'une page (un résumé du sujet)
-def get_summary(
-    title: str, p: float = 1.0, thresh: int = math.inf
-):  # thresh: on applique la réduction p, si le résumé contient plus de caractères que thresh
+# We retrieve the introductory block of a page (a summary of the topic)
+def get_summary(title: str, p: float = 1.0, thresh: int = math.inf):
+    """Retrieve a Wikipedia page summary with an optional length reduction.
+
+    Args:
+        title (str): Title of the Wikipedia page.
+        p (float): Proportion of the summary to keep if the threshold is exceeded.
+        thresh (int): Maximum number of characters before applying the reduction.
+
+    Returns:
+        str | None: Page summary, optionally shortened, or None if the page does not exist.
+    """
     wiki = get_wiki()
     page_py = wiki.page(title)
     if page_py.exists():

@@ -1,10 +1,9 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from qdrant_client import models
-# import tqdm
 
-from .....utils.transform_utils.process_data import normalize
-from .....utils.transform_utils.encoder import Encoder
-from .....utils.loader_utils.load_data import load_filtered_text_data
+from agents.utils.transform_utils.process_data import normalize
+from agents.utils.transform_utils.encoder import Encoder
+from agents.utils.loader_utils.load_data import load_filtered_text_data
 from ...wiki_utils import add_context
 
 from ...config import (

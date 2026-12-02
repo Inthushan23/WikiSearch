@@ -3,17 +3,19 @@ from chainlit.input_widget import Select
 import httpx
 
 from config import URL_API
+from ui.config_ui import AVAILABLE_MODELS
 
 
 @cl.on_chat_start
 async def start():
+    """Initialize the chat session and display model settings."""
     cl.user_session.set("MODEL", "qwen3.5:4b")
     await cl.ChatSettings(
         [
             Select(
                 id="MODEL",
                 label="Ollama - Model",
-                values=["qwen3.5:4b"],
+                values=AVAILABLE_MODELS,
                 initial_index=0,
             )
         ]
@@ -22,19 +24,20 @@ async def start():
 
 @cl.on_settings_update
 async def update_settings(settings):
+    """Update the selected model and notify the API."""
     payload = {"model_name": settings.get("MODEL")}
 
     cl.user_session.set("MODEL", settings.get("MODEL"))
 
     async with httpx.AsyncClient(timeout=None) as client:
-        response = await client.post(URL=URL_API + "/config-graph", json=payload)
+        response = await client.post(url=URL_API + "/config-graph", json=payload)
 
         response.raise_for_status()
 
 
 @cl.on_message
 async def on_message(message: cl.Message):
-    # Récupération de l'identifiant de conversation
+    """Send the user message to the API and stream its response."""
     thread_id = cl.context.session.thread_id
     model_name = cl.user_session.get("MODEL")
 
@@ -57,9 +60,3 @@ async def on_message(message: cl.Message):
                     await response.stream_token(chunk)
 
     await response.send()
-
-
-@cl.on_chat_resume
-async def on_chat_resume(thread):
-    thread_id = thread["id"]
-    print(f"Reprise de la conversation : {thread_id}")

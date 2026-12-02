@@ -11,14 +11,16 @@ if hf_token:
 
 
 class LoadModel:
-    def __init__(self, model_name):
-        self.model_name = model_name
+    def __init__(self):
+        self.models = {}
 
-    # Return the model instance, load if not already loaded
-    def get_model(self):
-        try:
-            model = SentenceTransformer(self.model_name)
-        except Exception as e:
-            print(f"Error when loading the model - {e}")
-            return None
-        return model
+    # Return the model, load if not already loaded
+    def load_model(self, model_name: str):
+        if model_name not in self.models.keys():
+            try:
+                model = SentenceTransformer(model_name)
+            except Exception as e:
+                print(f"Error when loading the model - {e}")
+            self.models[model_name] = model
+
+        return self.models[model_name]

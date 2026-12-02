@@ -5,7 +5,7 @@ class Encoder:
     # Load the sentence transformer model
     def __init__(self, model_name: str):
         self._model_name = model_name
-        self.model = LoadModel(self._model_name).get_model()
+        self.model = LoadModel().load_model(model_name=model_name)
 
     # Encode input text(s) into embeddings
     def encode(

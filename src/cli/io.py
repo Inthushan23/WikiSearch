@@ -1,7 +1,7 @@
 from langchain_core.messages import HumanMessage
 import requests
-import time
 import sys
+import time
 
 from config import URL_API, RESPONCE_LATENCY
 from agents.utils.checking import sanity_check

@@ -1,4 +1,4 @@
-from agents.io import conversation
+from cli.io import conversation
 
 
 def main():

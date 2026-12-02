@@ -1,14 +1,35 @@
-# Welcome to Chainlit! 🚀🤖
+# Bienvenue sur WikiSearch
 
-Hi there, Developer! 👋 We're excited to have you on board. Chainlit is a powerful tool designed to help you prototype, debug and share applications built on top of LLMs.
+Posez une question et consultez une réponse construite avec un modèle local
+et des informations issues de Wikipédia.
 
-## Useful Links 🔗
+## Comment cela fonctionne
 
-- **Documentation:** Get started with our comprehensive [Chainlit Documentation](https://docs.chainlit.io) 📚
-- **Discord Community:** Join our friendly [Chainlit Discord](https://discord.gg/k73SQ3FyUh) to ask questions, share your projects, and connect with other developers! 💬
+1. Votre question est envoyée à l'agent LangGraph.
+2. Si nécessaire, celui-ci recherche des articles pertinents.
+3. Les titres sont comparés sémantiquement avec Qdrant.
+4. Le contenu Wikipédia correspondant est utilisé comme contexte.
+5. Le modèle Ollama sélectionné rédige la réponse.
 
-We can't wait to see what you create with Chainlit! Happy coding! 💻😊
+## Modèles disponibles
 
-## Welcome screen
+Vous pouvez sélectionner un modèle dans les paramètres du chat :
 
-To modify the welcome screen, edit the `chainlit.md` file at the root of your project. If you do not want a welcome screen, just leave this file empty.
+- `qwen3.5:4b`
+- `llama3.2:3b`
+- `lfm3:1.7b`
+
+Le modèle doit être installé localement dans Ollama avant son utilisation.
+
+## Avant de commencer
+
+- Vérifiez que Ollama est lancé.
+- Vérifiez que le modèle choisi est disponible.
+- Vérifiez que Qdrant est accessible sur `http://localhost:6333`.
+- Lancez l'API FastAPI sur `http://localhost:8000`.
+
+## À propos des réponses
+
+WikiSearch limite ses recherches aux articles Wikipédia disponibles. Les
+réponses peuvent néanmoins contenir des erreurs : vérifiez les informations
+importantes et les sources citées avant une utilisation critique.

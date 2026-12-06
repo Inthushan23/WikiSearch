@@ -2,15 +2,19 @@ from agents.tools.wiki_tool.config import (
     COLLECTION_NAME,
     ENCODER_MODEL,
     RAG_THRESHOLD,
-    RAG_RETRIEVE_LIMIT,
+    RAG_TOP_K,
+    RERANKER_MODEL,
+    RRANK_TOP_K,
 )
 from agents.tools.wiki_tool.client import qdrant_cli
 from .build_vectorstore import create_update_embeddings
 from agents.utils.transform_utils.encoder import Encoder
+from agents.utils.loader_utils.load_model import LoadModel
 from agents.utils.transform_utils.process_data import normalize
 
 
-model = Encoder(ENCODER_MODEL)
+encod = Encoder(ENCODER_MODEL)
+reranker = LoadModel().load_model(model_name=RERANKER_MODEL, model_type="cross-encoder")
 
 
 def rag_query(query: str):
@@ -27,11 +31,21 @@ def rag_query(query: str):
         if not state:
             return False
     norm_query = normalize(query)
-    vec_query = model.encode(norm_query)
+    vec_query = encod.encode(norm_query)
 
-    res = qdrant_cli.query_points(
-        collection_name=COLLECTION_NAME, query=vec_query, limit=RAG_RETRIEVE_LIMIT
+    documents = qdrant_cli.query_points(
+        collection_name=COLLECTION_NAME, query=vec_query, limit=RAG_TOP_K
     )
-    hits = res.points
-    matches = [hit.payload["title"] for hit in hits if hit.score > RAG_THRESHOLD]
+    rerank_scores = reranker.rank(
+        query,
+        [doc.payload["context"] for doc in documents.points],
+        return_documents=True,
+        top_k=RRANK_TOP_K,
+    )
+
+    matches = [
+        hit["text"].split("\t")[0]
+        for hit in rerank_scores
+        if hit["score"] > RAG_THRESHOLD
+    ]
     return matches

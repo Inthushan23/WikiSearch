@@ -5,8 +5,7 @@ from config import TOOLS_PATH
 
 URL_QDRANT: str = os.getenv("URL_QDRANT", "http://localhost:6333")
 # Collection's name in Qdrant
-# COLLECTION_NAME: str = os.getenv("COLLECTION_NAME", "col_wiki_titles")
-COLLECTION_NAME: str = os.getenv("COLLECTION_NAME", "WIKI_DEBUG")
+COLLECTION_NAME: str = os.getenv("COLLECTION_NAME", "col_wiki_titles")
 
 # Paths
 WIKI_TOOL_DIR: str = TOOLS_PATH / "wiki_tool"
@@ -15,8 +14,7 @@ WIKI_FILE_PATH: str = WIKI_TOOL_DIR / "data" / "wiki_sample"
 
 WIKI_TOOL_DIR: str = TOOLS_PATH / "wiki_tool"
 
-# WIKI_FILE_PATH: str = WIKI_TOOL_DIR / "data" / "paris_articles_titles.txt"
-WIKI_FILE_PATH: str = WIKI_TOOL_DIR / "data" / "wiki_sample"
+WIKI_FILE_PATH: str = WIKI_TOOL_DIR / "data" / "paris_articles_titles.txt"
 
 
 # RAG's parameters
@@ -34,3 +32,7 @@ RERANKER_MODEL: str = os.getenv("RERANKER_MODEL", "BAAI/bge-reranker-v2-m3")
 MAX_WORKERS: int = int(os.getenv("MAX_WORKERS", 3))
 
 CONTENT_LENGTH_THRESH: int = int(os.getenv("CONTENT_LENGTH_THRESH", 2000))
+
+# Parameters for loading points into the Qdrant vector database
+UPLD_BATCH_SIZE: int = int(os.getenv("UPLD_BATCH_SIZE", 256))
+UPLD_WORKERS: int = int(os.getenv("UPLD_WORKERS", 3))

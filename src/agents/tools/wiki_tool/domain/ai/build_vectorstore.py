@@ -12,6 +12,8 @@ from ...config import (
     ENCODER_MODEL,
     COLLECTION_NAME,
     MAX_WORKERS,
+    UPLD_BATCH_SIZE,
+    UPLD_WORKERS,
 )
 from ...client import qdrant_cli
 
@@ -81,7 +83,12 @@ def create_update_embeddings(coll_name: str = COLLECTION_NAME):
         points.append(point)
 
     try:
-        qdrant_cli.upsert(collection_name=coll_name, points=points)
+        qdrant_cli.upload_points(
+            collection_name=coll_name,
+            points=points,
+            batch_size=UPLD_BATCH_SIZE,
+            parallel=UPLD_WORKERS,
+        )
     except Exception as e:
         print(f"There is an error when upserting vectors into Qdrant - {e}")
         return False

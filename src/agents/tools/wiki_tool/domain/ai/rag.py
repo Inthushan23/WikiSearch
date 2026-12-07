@@ -1,3 +1,5 @@
+from qdrant_client import models
+
 from agents.tools.wiki_tool.config import (
     COLLECTION_NAME,
     ENCODER_MODEL,
@@ -5,6 +7,8 @@ from agents.tools.wiki_tool.config import (
     RAG_TOP_K,
     RERANKER_MODEL,
     RRANK_TOP_K,
+    BM25_TOP_K,
+    DENSE_TOP_K,
 )
 from agents.tools.wiki_tool.client import qdrant_cli
 from .build_vectorstore import create_update_embeddings
@@ -34,8 +38,19 @@ def rag_query(query: str):
     vec_query = encod.encode(norm_query)
 
     documents = qdrant_cli.query_points(
-        collection_name=COLLECTION_NAME, query=vec_query, limit=RAG_TOP_K
+        collection_name=COLLECTION_NAME,
+        prefetch=[
+            models.Prefetch(query=vec_query, using="dense", limit=DENSE_TOP_K),
+            models.Prefetch(
+                query=models.Document(text=query, model="Qdrant/bm25"),
+                using="bm25",
+                limit=BM25_TOP_K,
+            ),
+        ],
+        query=models.FusionQuery(fusion=models.Fusion.RRF),
+        limit=RAG_TOP_K,
     )
+
     rerank_scores = reranker.rank(
         query,
         [doc.payload["context"] for doc in documents.points],

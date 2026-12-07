@@ -28,9 +28,14 @@ def _init_vecstore():
     if not qdrant_cli.collection_exists(collection_name=COLLECTION_NAME):
         qdrant_cli.create_collection(
             collection_name=COLLECTION_NAME,
-            vectors_config=models.VectorParams(
-                size=VEC_SIZE, distance=models.Distance.COSINE
-            ),
+            vectors_config={
+                "dense": models.VectorParams(
+                    size=VEC_SIZE, distance=models.Distance.COSINE
+                )
+            },
+            sparse_vectors_config={
+                "bm25": models.SparseVectorParams(modifier=models.Modifier.IDF)
+            },
         )
 
     return True
@@ -71,10 +76,17 @@ def create_embeddings():
     norm_ctx_title = list(map(normalize, ctx_titles))
     embeddings = ecd.encode(norm_ctx_title, show_progress_bar=True)
 
-    for elt, vec in zip(id_title_data, embeddings):
+    for elt, vec, ctx in zip(id_title_data, embeddings, ctx_titles):
         id, title = elt
         print(id)
-        point = models.PointStruct(id=id, vector=vec, payload={"title": title})
+        point = models.PointStruct(
+            id=id,
+            vector={
+                "dense": vec,
+                "bm25": models.Document(text=ctx, model="qdrant/bm25"),
+            },
+            payload={"title": title, "context": ctx},
+        )
 
         points.append(point)
     qdrant_cli.upload_points(

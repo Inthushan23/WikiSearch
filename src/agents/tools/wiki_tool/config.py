@@ -5,22 +5,25 @@ from config import TOOLS_PATH
 
 URL_QDRANT: str = os.getenv("URL_QDRANT", "http://localhost:6333")
 # Collection's name in Qdrant
-COLLECTION_NAME: str = os.getenv("COLLECTION_NAME", "col_wiki_titles")
+# COLLECTION_NAME: str = os.getenv("COLLECTION_NAME", "col_wiki_titles")
+COLLECTION_NAME: str = os.getenv("COLLECTION_NAME", "WIKI_DEBUG")
+
 
 # Paths
 WIKI_TOOL_DIR: str = TOOLS_PATH / "wiki_tool"
 
 WIKI_FILE_PATH: str = WIKI_TOOL_DIR / "data" / "wiki_sample"
 
-WIKI_TOOL_DIR: str = TOOLS_PATH / "wiki_tool"
-
-WIKI_FILE_PATH: str = WIKI_TOOL_DIR / "data" / "paris_articles_titles.txt"
+# WIKI_FILE_PATH: str = WIKI_TOOL_DIR / "data" / "paris_articles_titles.txt"
 
 
 # RAG's parameters
 VEC_SIZE: int = int(os.getenv("VEC_SIZE", 1024))
 RAG_THRESHOLD: float = float(os.getenv("RAG_THRESHOLD", 0.90))
+
 RAG_TOP_K: int = int(os.getenv("RAG_TOP_K", 20))
+BM25_TOP_K: int = int(os.getenv("RAG_TOP_K", 50))
+DENSE_TOP_K: int = int(os.getenv("RAG_TOP_K", 50))
 RRANK_TOP_K: int = int(os.getenv("RRANK", 10))
 
 

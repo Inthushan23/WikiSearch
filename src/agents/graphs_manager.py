@@ -1,3 +1,5 @@
+from langgraph.checkpoint.memory import MemorySaver
+
 from .graph_agent import build_graph
 
 
@@ -7,6 +9,8 @@ class GraphManager:
     def __init__(self):
         """Initialize the graph manager and load the default model."""
         self.graphs: dict = {}
+        self.memory = MemorySaver()
+
         self.build_load_graph(model_name="qwen3.5:4b")
 
     def _graph_exist(self, model_name: str):
@@ -30,7 +34,9 @@ class GraphManager:
         """
         if not self._graph_exist(model_name=model_name):
             graph = build_graph(model=model_name)
-            self.graphs[model_name] = graph
+            comp_graph = graph.compile(checkpointer=self.memory)
+
+            self.graphs[model_name] = comp_graph
 
     def get_graph(self, model_name: str):
         """Retrieve the graph associated with the given model.

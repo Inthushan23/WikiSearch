@@ -3,7 +3,8 @@ from langgraph.graph import StateGraph, START, END
 from langchain_core.messages import SystemMessage, trim_messages
 from langchain_core.runnables import RunnableLambda
 from langchain_ollama import ChatOllama
-from langgraph.checkpoint.memory import MemorySaver
+
+# from langgraph.checkpoint.memory import MemorySaver
 from langgraph.prebuilt import ToolNode
 
 from config import URL_OLLAMA
@@ -113,7 +114,7 @@ def build_graph(model: str):
     graph.add_edge("tools", "agent")
     graph.add_edge("agent", END)
 
-    memory = MemorySaver()
-    comp_graph = graph.compile(checkpointer=memory)
+    # memory = MemorySaver()
+    # comp_graph = graph.compile(checkpointer=memory)
 
-    return comp_graph
+    return graph

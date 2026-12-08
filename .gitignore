@@ -13,3 +13,5 @@ qdrant_storage
 
 .env
 auth.yaml
+
+*.json

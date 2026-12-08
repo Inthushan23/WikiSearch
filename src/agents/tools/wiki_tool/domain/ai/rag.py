@@ -11,7 +11,7 @@ from agents.tools.wiki_tool.config import (
     DENSE_TOP_K,
 )
 from agents.tools.wiki_tool.client import qdrant_cli
-from .build_vectorstore import create_update_embeddings
+from .build_vectorstore import create_embeddings
 from agents.utils.transform_utils.encoder import Encoder
 from agents.utils.loader_utils.load_model import LoadModel
 from agents.utils.transform_utils.process_data import normalize
@@ -31,7 +31,7 @@ def rag_query(query: str):
         list: Titles of documents matching the similarity threshold.
     """
     if not qdrant_cli.collection_exists(collection_name=COLLECTION_NAME):
-        state = create_update_embeddings()
+        state = create_embeddings()
         if not state:
             return False
     norm_query = normalize(query)

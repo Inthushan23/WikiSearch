@@ -39,4 +39,4 @@ CONTENT_LENGTH_THRESH: int = int(os.getenv("CONTENT_LENGTH_THRESH", 2000))
 
 # Parameters for loading points into the Qdrant vector database
 UPLD_BATCH_SIZE: int = int(os.getenv("UPLD_BATCH_SIZE", 256))
-UPLD_WORKERS: int = int(os.getenv("UPLD_WORKERS", 3))
+UPLD_WORKERS: int = int(os.getenv("UPLD_WORKERS", 4))

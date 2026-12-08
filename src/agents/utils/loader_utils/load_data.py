@@ -34,10 +34,3 @@ def load_filtered_text_data(path: str):
         return filter_loaded_data(data)
     else:
         return
-
-
-if __name__ == "__main__":
-    data = load_text_file(
-        r"C:\Users\isuthakaran\Dev\explo\mcp-serv\src\agents\tools\wiki_tool\data\wiki_titles"
-    )
-    print(data)

@@ -18,6 +18,8 @@ def normalize(text: str):
     """
     Clean and format text for NLP processing.
     """
+    if text is None:
+        return ""
     text = unidecode.unidecode(text)  # remove special characters
     text = re.sub(r"[^a-zA-Z\s]", "", text)  # keep only letters
     text = text.lower()  # lowercase

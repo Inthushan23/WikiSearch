@@ -1,21 +1,22 @@
 import os
+from pathlib import Path
 
 from config import TOOLS_PATH
 
 
 URL_QDRANT: str = os.getenv("URL_QDRANT", "http://localhost:6333")
 # Collection's name in Qdrant
-# COLLECTION_NAME: str = os.getenv("COLLECTION_NAME", "col_wiki_titles")
-COLLECTION_NAME: str = os.getenv("COLLECTION_NAME", "WIKI_DEBUG")
+COLLECTION_NAME: str = os.getenv("COLLECTION_NAME", "col_wiki_titles")
 
 
 # Paths
 WIKI_TOOL_DIR: str = TOOLS_PATH / "wiki_tool"
 
-WIKI_FILE_PATH: str = WIKI_TOOL_DIR / "data" / "wiki_sample"
+WIKI_DATA_PATH: str = WIKI_TOOL_DIR / "data"
 
-# WIKI_FILE_PATH: str = WIKI_TOOL_DIR / "data" / "paris_articles_titles.txt"
+WIKI_FILE_PATH: str = WIKI_TOOL_DIR / WIKI_DATA_PATH / "paris_articles_titles.txt"
 
+CACHE_PATH: str = Path(WIKI_DATA_PATH, "wiki_context_cache.json")
 
 # RAG's parameters
 VEC_SIZE: int = int(os.getenv("VEC_SIZE", 1024))

@@ -15,7 +15,6 @@ from agents.tools.wiki_tool.config import (
     COLLECTION_NAME,
     MAX_WORKERS,
     UPLD_BATCH_SIZE,
-    UPLD_WORKERS,
 )
 from agents.tools.wiki_tool.client import qdrant_cli
 
@@ -137,7 +136,6 @@ def create_embeddings(use_cache: bool = False):
         collection_name=COLLECTION_NAME,
         points=points,
         batch_size=UPLD_BATCH_SIZE,
-        parallel=UPLD_WORKERS,
     )
 
 

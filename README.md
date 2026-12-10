@@ -1,75 +1,69 @@
 # WikiSearch
 
-**A local question-answering assistant grounded in Wikipedia.**
-
-WikiSearch uses Ollama, LangGraph, Qdrant, and the `BAAI/bge-m3` embedding model to retrieve relevant Wikipedia articles before generating an answer. Three interfaces are available: Chainlit, FastAPI, and a terminal client.
+WikiSearch is a local question-answering assistant grounded in Wikipedia.
+It uses Ollama, LangGraph, Qdrant, and an MCP server to find relevant
+information before generating a response.
 
 ## Features
 
-- **Local execution**: Ollama models and Qdrant vector storage.
-- **Tool calling**: LangGraph determines when to search Wikipedia.
-- **Semantic search**: retrieves article titles using embeddings, followed by similarity threshold filtering.
-- **French Wikipedia content**: selected pages are added as context for answer generation.
-- **Conversation memory**: conversation history is maintained using `thread_id`.
-- **Multiple interfaces**: web chat, REST API, and terminal client.
-- **Data utilities**: vector index creation and updates, CSV processing, and Wikipedia category exploration.
+- LangGraph agent with tool calling
+- Wikipedia search exposed through MCP
+- Hybrid dense and BM25 search in Qdrant
+- Reranking with `BAAI/bge-reranker-v2-m3`
+- Embeddings with `BAAI/bge-m3`
+- French Wikipedia content
+- Conversation memory through `thread_id`
+- Chainlit interface and FastAPI API
+- Local cache for Wikipedia contexts
 
 ## Architecture
 
 ```text
-Chainlit / API / CLI
-          │
-          ▼
-      FastAPI
-          │
-          ▼
-      LangGraph
-          │
-          ├── Direct response ──► Ollama
-          │
-          └── wikipedia_search call
-                         │
-                         ├── Qdrant: title retrieval
-                         └── Wikipedia: content retrieval
-                                     │
-                                     └── Context ──► Ollama
+Chainlit / API
+      |
+      v
+FastAPI ----------------------> LangGraph
+                                  |
+                                  v
+                           Wikipedia MCP
+                           127.0.0.1:8002
+                                  |
+                                  v
+                         Qdrant + Wikipedia
+                                  |
+                                  v
+                                Ollama
 ```
 
-The main components are:
-
-| Component                                                   | Role                                     |
-| ----------------------------------------------------------- | ---------------------------------------- |
-| `src/api/endpoints.py`                                    | FastAPI endpoints and response streaming |
-| `src/agents/graph_agent.py`                               | LangGraph workflow with Wikipedia tool   |
-| `src/agents/graphs_manager.py`                            | Model-specific graph management          |
-| `src/agents/tools/wiki_tool/main.py`                      | Definition of `wikipedia_search`       |
-| `src/agents/tools/wiki_tool/domain/ai/rag.py`             | Semantic search in Qdrant                |
-| `src/agents/tools/wiki_tool/domain/search/wiki_search.py` | Wikipedia content retrieval              |
-| `src/ui/app.py`                                           | Chainlit user interface                  |
-| `src/cli/cli.py`                                          | Terminal client entry point              |
+The MCP server provides the `search_wikipedia` tool. LangGraph retrieves
+this tool when the graph starts and uses it when a factual lookup is
+needed.
 
 ## Requirements
 
 - Python 3.12
-- Ollama with the models used in the interface available locally
-- Qdrant accessible locally
-- `uv` (recommended)
+- Ollama
+- Qdrant
+- `uv` recommended
 
-Models available in the Chainlit interface:
+Models offered in the Chainlit interface:
 
 - `qwen3.5:4b`
 - `llama3.2:3b`
 - `lfm3:1.7b`
 
+The default model loaded when the API starts is `qwen3.5:4b`. It must be
+available in Ollama.
+
 ## Installation
 
-### Using uv
+With `uv`:
 
 ```powershell
 uv sync
 ```
 
-### Using pip
+With `pip`:
 
 ```powershell
 python -m venv .venv
@@ -78,77 +72,104 @@ python -m pip install --upgrade pip
 python -m pip install -e .
 ```
 
-Download the NLTK stop words used for text normalization:
-
-```powershell
-python -c "import nltk; nltk.download('stopwords')"
-```
-
 ## Configuration
 
-All settings can be customized through environment variables.
+Values can be changed with environment variables.
 
-### Ollama and API
+### Application
 
-Defined in `src/config.py`.
+File: `src/config.py`
 
-| Variable             | Default                    | Description                                           |
-| -------------------- | -------------------------- | ----------------------------------------------------- |
-| `URL_OLLAMA`       | `http://localhost:11434` | Ollama server address                                 |
-| `URL_API`          | `http://localhost:8000`  | API address used by Chainlit and the CLI              |
-| `RESPONSE_LATENCY` | `0.075`                  | Delay between streamed fragments displayed by the CLI |
+| Variable       | Default                    | Description          |
+| -------------- | -------------------------- | -------------------- |
+| `URL_OLLAMA` | `http://localhost:11434` | Ollama server        |
+| `URL_API`    | `http://localhost:8000`  | API used by Chainlit |
 
-### Wikipedia Search
+### Wikipedia tool
 
-Defined in `src/agents/tools/wiki_tool/config.py`.
+File: `src/tools/wiki_tool/config.py`
 
-| Variable                  | Default                                | Description                             |
-| ------------------------- | -------------------------------------- | --------------------------------------- |
-| `URL_QDRANT`            | `http://localhost:6333`              | Qdrant server address                   |
-| `COLLECTION_NAME`       | `col_wiki_titles`                    | Vector collection name                  |
-| `WIKI_FILE_PATH`        | `.../data/paris_articles_titles.txt` | File containing the titles to index     |
-| `ENCODER_MODEL`         | `BAAI/bge-m3`                        | Embedding model                         |
-| `VEC_SIZE`              | `1024`                               | Vector dimension                        |
-| `RAG_THRESHOLD`         | `0.6`                                | Minimum similarity score                |
-| `RAG_RETRIEVE_LIMIT`    | `10`                                 | Maximum number of titles to retrieve    |
-| `MAX_WORKERS`           | `3`                                  | Number of parallel Wikipedia requests   |
-| `CONTENT_LENGTH_THRESH` | `2000`                               | Content length threshold for truncation |
+| Variable                  | Default                                | Description                      |
+| ------------------------- | -------------------------------------- | -------------------------------- |
+| `URL_QDRANT`            | `http://localhost:6333`              | Qdrant server                    |
+| `COLLECTION_NAME`       | `col_wiki_titles`                    | Vector collection                |
+| `WIKI_FILE_PATH`        | `.../data/paris_articles_titles.txt` | Titles to index                  |
+| `ENCODER_MODEL`         | `BAAI/bge-m3`                        | Embedding model                  |
+| `RERANKER_MODEL`        | `BAAI/bge-reranker-v2-m3`            | Reranking model                  |
+| `VEC_SIZE`              | `1024`                               | Dense vector dimension           |
+| `RAG_THRESHOLD`         | `0.90`                               | Minimum score after reranking    |
+| `RAG_TOP_K`             | `20`                                 | Documents retained after fusion  |
+| `DENSE_TOP_K`           | `50`                                 | Dense search results             |
+| `BM25_TOP_K`            | `50`                                 | BM25 search results              |
+| `RRANK_TOP_K`           | `10`                                 | Results retained after reranking |
+| `MAX_WORKERS`           | `3`                                  | Parallel Wikipedia requests      |
+| `CONTENT_LENGTH_THRESH` | `2000`                               | Content truncation threshold     |
+| `UPLD_BATCH_SIZE`       | `64`                                 | Batch size sent to Qdrant        |
 
-## Building the Qdrant Index
+The Wikipedia cache is stored in
+`src/tools/wiki_tool/data/wiki_context_cache.json`.
 
-From the project root directory:
+## Building the Qdrant index
+
+The creation module is located at
+`src/tools/wiki_tool/core/domain/ai/build_vectorstore.py`.
+
+Run it from the project root:
 
 ```powershell
-python src/agents/tools/wiki_tool/scripts/build_vectorstore.py
+python -m src.tools.wiki_tool.core.domain.ai.build_vectorstore
 ```
 
-The script:
+The process:
 
-1. Reads article titles from `WIKI_FILE_PATH`.
-2. Retrieves Wikipedia summaries.
-3. Normalizes the text.
-4. Generates embeddings using `BAAI/bge-m3`.
-5. Creates or populates the `col_wiki_titles` collection.
+1. reads the configured titles;
+2. retrieves Wikipedia contexts;
+3. uses the cache when enabled;
+4. normalizes the text;
+5. creates dense and BM25 vectors;
+6. adds the points to Qdrant.
 
-Related utilities:
+The collection is created with a dense `COSINE` representation and a sparse
+BM25 representation.
 
-| Script                                    | Purpose                                           |
-| ----------------------------------------- | ------------------------------------------------- |
-| `scripts/wikipedia_category_crawler.py` | Collects article titles from Wikipedia categories |
+Additional scripts:
 
-## Running the Application
+| Script                                         | Purpose                                   |
+| ---------------------------------------------- | ----------------------------------------- |
+| `core/scripts/wikipedia_category_crawler.py` | Collects titles from a Wikipedia category |
+| `core/scripts/process_csv.py`                | Converts a title CSV into a text file     |
+| `core/scripts/update_vectorstore.py`         | Placeholder for incremental updates       |
 
-### FastAPI
+## Running the application
 
-Start the API:
+Three processes must be started.
+
+### 1. Qdrant
+
+```powershell
+docker run --name qdrant -p 6333:6333 -v qdrant_storage:/qdrant/storage qdrant/qdrant
+```
+
+### 2. Wikipedia MCP server
+
+```powershell
+python -m src.tools.wiki_tool.adapters.mcp.server
+```
+
+The server listens at `http://127.0.0.1:8002/mcp`.
+
+### 3. FastAPI API
 
 ```powershell
 uv run uvicorn src.api.endpoints:agent_app --host 127.0.0.1 --port 8000
 ```
 
-Available endpoints:
+When it starts, the API automatically loads the graph associated with
+`qwen3.5:4b`.
 
-| Method   | Route             | Request body or parameters                                          |
+## API
+
+| Method   | Route             | Body                                                                |
 | -------- | ----------------- | ------------------------------------------------------------------- |
 | `GET`  | `/health`       | None                                                                |
 | `POST` | `/config-graph` | `{"model_name":"qwen3.5:4b"}`                                     |
@@ -160,9 +181,25 @@ Health check:
 curl http://127.0.0.1:8000/health
 ```
 
-### Chainlit Interface
+Load a model:
 
-Start the API in one terminal, then launch Chainlit in another:
+```powershell
+curl.exe -X POST "http://127.0.0.1:8000/config-graph" `
+  -H "Content-Type: application/json" `
+  -d '{\"model_name\":\"qwen3.5:4b\"}'
+```
+
+Ask a question with a streaming response:
+
+```powershell
+curl.exe -N -X POST "http://127.0.0.1:8000/ask" `
+  -H "Content-Type: application/json" `
+  -d '{\"user_req\":\"Who was Jean Moulin?\",\"model_name\":\"qwen3.5:4b\",\"thread_id\":\"demo\"}'
+```
+
+## Chainlit interface
+
+With the three services running:
 
 ```powershell
 uv run chainlit run src/ui/app.py --host 127.0.0.1 --port 8001 -w
@@ -170,24 +207,10 @@ uv run chainlit run src/ui/app.py --host 127.0.0.1 --port 8001 -w
 
 Then open `http://127.0.0.1:8001`.
 
-Chainlit allows users to select from the models defined in `src/ui/config_ui.py`. Model selection triggers a call to `/config-graph`, while each user message is sent to `/ask` with the session ID used as `thread_id`.
+Selecting a model calls `/config-graph`. Each message is sent to `/ask` with
+the Chainlit session identifier as `thread_id`.
 
-### Terminal Client
-
-With the API running:
-
-```powershell
-python -m src.cli.cli
-```
-
-Available commands:
-
-| Command   | Action           |
-| --------- | ---------------- |
-| `/help` | Displays help    |
-| `/bye`  | Exits the client |
-
-## Project Structure
+## Project structure
 
 ```text
 wikipedia-agent/
@@ -195,13 +218,15 @@ wikipedia-agent/
 │   ├── api/
 │   ├── agents/
 │   │   ├── graph_agent.py
-│   │   ├── graphs_manager.py
-│   │   └── tools/wiki_tool/
-│   ├── cli/
+│   │   └── graphs_manager.py
+│   ├── tools/
+│   │   └── wiki_tool/
+│   │       ├── adapters/mcp/
+│   │       ├── core/
+│   │       ├── infra/
+│   │       └── data/
 │   ├── ui/
 │   └── config.py
-├── models/
-├── qdrant_storage/
 ├── chainlit.md
 ├── pyproject.toml
 ├── requirements.txt
@@ -209,10 +234,7 @@ wikipedia-agent/
 └── README.md
 ```
 
-## Tech Stack
+## Technology stack
 
-Python · LangGraph · LangChain · Ollama · Qdrant · sentence-transformers · Wikipedia-API · FastAPI · Chainlit · uv
-
-## License
-
-No license has currently been specified in the repository.
+Python · LangGraph · LangChain MCP Adapters · Ollama · Qdrant ·
+sentence-transformers · Wikipedia-API · FastAPI · Chainlit · uv

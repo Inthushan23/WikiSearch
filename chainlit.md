@@ -1,35 +1,46 @@
-# Bienvenue sur WikiSearch
+# Welcome to WikiSearch
 
-Posez une question et consultez une réponse construite avec un modèle local
-et des informations issues de Wikipédia.
+Ask a question to a local assistant that uses Wikipedia as a factual
+research source.
 
-## Comment cela fonctionne
+## How it works
 
-1. Votre question est envoyée à l'agent LangGraph.
-2. Si nécessaire, celui-ci recherche des articles pertinents.
-3. Les titres sont comparés sémantiquement avec Qdrant.
-4. Le contenu Wikipédia correspondant est utilisé comme contexte.
-5. Le modèle Ollama sélectionné rédige la réponse.
+1. Your question is sent to the FastAPI API.
+2. LangGraph analyzes the question and decides whether to use the Wikipedia tool.
+3. The MCP tool searches for relevant passages in Qdrant.
+4. The search combines dense and BM25 results.
+5. A reranker selects the most relevant passages.
+6. Ollama generates a response from the retrieved context.
 
-## Modèles disponibles
+## Available models
 
-Vous pouvez sélectionner un modèle dans les paramètres du chat :
+You can choose from:
 
 - `qwen3.5:4b`
 - `llama3.2:3b`
 - `lfm3:1.7b`
 
-Le modèle doit être installé localement dans Ollama avant son utilisation.
+The selected model must be installed locally in Ollama.
 
-## Avant de commencer
+## Required services
 
-- Vérifiez que Ollama est lancé.
-- Vérifiez que le modèle choisi est disponible.
-- Vérifiez que Qdrant est accessible sur `http://localhost:6333`.
-- Lancez l'API FastAPI sur `http://localhost:8000`.
+Before using the chat, verify that these services are running:
 
-## À propos des réponses
+- Ollama at `http://localhost:11434`
+- Qdrant at `http://localhost:6333`
+- The Wikipedia MCP server at `http://127.0.0.1:8002/mcp`
+- The FastAPI API at `http://localhost:8000`
 
-WikiSearch limite ses recherches aux articles Wikipédia disponibles. Les
-réponses peuvent néanmoins contenir des erreurs : vérifiez les informations
-importantes et les sources citées avant une utilisation critique.
+## Usage tips
+
+- Ask factual questions or request information about subjects available in
+  the Wikipedia index.
+- Use a clear sentence to improve search quality.
+- Keep the same chat open to benefit from conversation memory.
+- Verify important information before using it in critical contexts.
+
+## Limitations
+
+Responses depend on the quality of the Qdrant index, the available Wikipedia
+articles, and the selected Ollama model. A response may contain errors or
+incomplete information.

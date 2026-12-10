@@ -1,5 +1,2 @@
 # TODO:
-- Add a `load` function to the `Encoder` class.
-<!-- - Implement document addition functionality. -->
 - Adapting the command-line interface to an evolving architecture
-- Improving RAG efficiency

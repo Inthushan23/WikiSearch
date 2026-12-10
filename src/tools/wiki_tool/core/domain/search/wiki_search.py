@@ -2,8 +2,8 @@ import math
 import wikipediaapi as wk
 import threading
 
-from ..ai.rag import rag_query
-from ...config import CONTENT_LENGTH_THRESH
+from tools.wiki_tool.core.domain.ai.rag import rag_query
+from tools.wiki_tool.config import CONTENT_LENGTH_THRESH
 
 
 _wiki_local = threading.local()
@@ -17,7 +17,7 @@ def get_wiki():
 
 def search(
     title: str, p: float = 0.1, thresh: int = math.inf
-):  # p est le pourcentage de la page à renvoyer (en partant du haut de la page) si cette dernière existe
+):  # p is the percentage of the page to return (starting from the top of the page), if the page exists
     wiki = get_wiki()
     page_py = wiki.page(title)
     if page_py.exists():

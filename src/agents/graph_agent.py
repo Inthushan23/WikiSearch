@@ -3,24 +3,22 @@ from langgraph.graph import StateGraph, START, END
 from langchain_core.messages import SystemMessage, trim_messages
 from langchain_core.runnables import RunnableLambda
 from langchain_ollama import ChatOllama
-from langgraph.checkpoint.memory import MemorySaver
+
 from langgraph.prebuilt import ToolNode
 
 from config import URL_OLLAMA
 from agents.agent_state import AgentState
-from agents.tools import wikipedia_search
+from langchain_mcp_adapters.client import MultiServerMCPClient
+
+
+client = MultiServerMCPClient(
+    {"wikipedia": {"transport": "http", "url": "http://127.0.0.1:8002/mcp"}}
+)
 
 
 def get_context_length(model_name: str, url: str) -> int:
-    """Get the maximum context length supported by the model.
+    """Get the maximum context length supported by the model."""
 
-    Args:
-        model_name (str): Name of the Ollama model.
-        url (str): Ollama server URL.
-
-    Returns:
-        int: Maximum context length in tokens.
-    """
     client = ollama.Client(host=url)
 
     response = client.show(model_name)
@@ -32,16 +30,10 @@ def get_context_length(model_name: str, url: str) -> int:
     raise RuntimeError("Context length introuvable")
 
 
-def build_graph(model: str):
-    """Build and compile the LangGraph agent workflow.
+async def build_graph(model: str):
+    """Build and compile the LangGraph agent workflow."""
 
-    Args:
-        model (str): Name of the Ollama model to use.
-
-    Returns:
-        CompiledStateGraph: Compiled graph with conversation memory.
-    """
-    tools = [wikipedia_search]
+    tools = await client.get_tools()
     tool_node = ToolNode(tools)
 
     llm = ChatOllama(model=model, base_url=URL_OLLAMA)
@@ -62,31 +54,53 @@ def build_graph(model: str):
             allow_partial=False,
         )
     )
+
     chain = trimmer | llm
 
-    def response(state: AgentState):
+    async def response(state: AgentState):
         """Generate the initial assistant response."""
+
         messages = [
             SystemMessage(
-                content="Tu es un assistant qui doit répondre aux requetes de l'utilisateur. Tu dois  toujours founir une réponse."
+                content="""
+            Tu es un assistant intelligent capable de répondre aux questions de l'utilisateur en utilisant tes connaissances et l'outil Wikipedia lorsque cela est pertinent.
+
+            Consignes :
+
+            - Fournis toujours une réponse, même si les informations sont partielles.
+            - Utilise Wikipedia pour rechercher des informations factuelles, récentes ou lorsque tes connaissances sont insuffisantes.
+            - Ne présente jamais une supposition comme un fait.
+            - Si les informations sont incertaines ou incomplètes, précise-le clairement.
+            - Privilégie des réponses précises, structurées et synthétiques.
+            - Adapte le niveau de détail à la complexité de la question.
+            - Réponds dans la langue utilisée par l'utilisateur.
+            """
             ),
             *state["messages"],
         ]
-        res = chain.invoke(messages)
+
+        res = await chain.ainvoke(messages)
+
         return {"messages": [res]}
 
     def route_tools(state: AgentState):
         """Route the workflow based on the presence of tool calls."""
+
         print("HISTORIQUE: ", state["messages"])
+
         last_msg = state["messages"][-1]
+
         if getattr(last_msg, "tool_calls", None):
             return "tools"
+
         return END
 
-    def agent(state: AgentState):
+    async def agent(state: AgentState):
         """Generate a response after tool execution."""
+
         messages = [*state["messages"]]
-        res = chain.invoke(messages)
+
+        res = await chain.ainvoke(messages)
 
         return {"messages": [res]}
 
@@ -101,7 +115,7 @@ def build_graph(model: str):
     graph.add_edge("tools", "agent")
     graph.add_edge("agent", END)
 
-    memory = MemorySaver()
-    comp_graph = graph.compile(checkpointer=memory)
+    # memory = MemorySaver()
+    # comp_graph = graph.compile(checkpointer=memory)
 
-    return comp_graph
+    return graph

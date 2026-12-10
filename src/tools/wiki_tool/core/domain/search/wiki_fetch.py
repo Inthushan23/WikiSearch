@@ -1,4 +1,10 @@
 import math
+from tenacity import (
+    retry,
+    stop_after_attempt,
+    wait_exponential,
+    retry_if_exception_type,
+)
 import threading
 import wikipediaapi as wk
 
@@ -14,6 +20,12 @@ def get_wiki():
 
 
 # We retrieve the introductory block of a page (a summary of the topic)
+@retry(
+    retry=retry_if_exception_type(wk.WikiConnectionError),
+    stop=stop_after_attempt(4),
+    wait=wait_exponential(multiplier=1, min=2, max=10),
+    reraise=True,
+)
 def get_summary(title: str, p: float = 1.0, thresh: int = math.inf):
     """Retrieve a Wikipedia page summary with an optional length reduction.
 

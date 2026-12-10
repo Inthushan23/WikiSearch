@@ -1,7 +1,7 @@
 import os
 from dotenv import load_dotenv
 from huggingface_hub import login
-from sentence_transformers import SentenceTransformer, CrossEncoder
+
 
 load_dotenv()
 
@@ -13,11 +13,22 @@ if hf_token:
 class LoadModel:
     def __init__(self):
         self.models = {}
-        self.loader = {"encoder": SentenceTransformer, "cross-encoder": CrossEncoder}
+        self._loader = None
+
+    def _init_loader(self):
+        if not self.__loader:
+            from sentence_transformers import SentenceTransformer, CrossEncoder
+
+            self._loader = {
+                "encoder": SentenceTransformer,
+                "cross-encoder": CrossEncoder,
+            }
 
     # Return the model, load if not already loaded
     # type: encoder, cross-encoder
     def load_model(self, model_name: str, model_type: str):
+        self._init_loader()
+
         if model_type not in self.loader:
             raise ValueError(f"Unknown model type: {model_type}")
 

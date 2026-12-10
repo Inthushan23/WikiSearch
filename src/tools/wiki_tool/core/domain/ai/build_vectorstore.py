@@ -18,7 +18,7 @@ from tools.wiki_tool.config import (
     MAX_WORKERS,
     UPLD_BATCH_SIZE,
 )
-from agents.tools.wiki_tool.client import qdrant_cli
+from tools.wiki_tool.infra.vectorstore.client import qdrant_cli
 
 
 def _init_vecstore():

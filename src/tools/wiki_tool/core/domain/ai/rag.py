@@ -13,8 +13,6 @@ from tools.wiki_tool.config import (
 from tools.wiki_tool.infra.vectorstore.client import qdrant_cli
 from tools.wiki_tool.core.domain.ai.build_vectorstore import create_embeddings
 
-# from tools.utils.transform_utils.encoder import Encoder
-# from tools.utils.loader_utils.load_model import LoadModel
 from tools.wiki_tool.infra.models.model_loader import model_loader
 from tools.utils.transform_utils.process_data import normalize
 
@@ -33,7 +31,6 @@ def rag_query(query: str):
         if not state:
             return False
 
-    # encod = Encoder(ENCODER_MODEL)
     encod = model_loader.load_model(model_name=ENCODER_MODEL, model_type="encoder")
     reranker = model_loader.load_model(
         model_name=RERANKER_MODEL, model_type="cross-encoder"

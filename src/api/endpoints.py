@@ -1,4 +1,6 @@
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
 from fastapi.responses import StreamingResponse
 
 from utils import format_question
@@ -6,9 +8,13 @@ from api.schemas import UserRequest, ConfigGraph
 from agents.graphs_manager import GraphManager
 
 
-agent_app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.graph_manager = await GraphManager.create()
+    yield
 
-graph_manager = GraphManager()
+
+agent_app = FastAPI(lifespan=lifespan)
 
 
 @agent_app.get("/health")
@@ -17,16 +23,21 @@ def check_sanity():
 
 
 @agent_app.post("/config-graph")
-def config_graph(config: ConfigGraph):
-    graph_manager.build_load_graph(model_name=config.model_name)
+async def config_graph(config: ConfigGraph, request: Request):
+    graph_manager = request.app.state.graph_manager
+
+    await graph_manager.build_load_graph(model_name=config.model_name)
+
     return {"graph_name": config.model_name, "status": "200"}
 
 
 @agent_app.post("/ask")
-async def invoke(request: UserRequest):
+async def invoke(request: UserRequest, http_request: Request):
+    graph_manager = http_request.app.state.graph_manager
+
     config = {"configurable": {"thread_id": request.thread_id}}
 
-    f_quest = format_question(request.user_req)  # formatted query
+    f_quest = format_question(request.user_req)
 
     async def generator():
         async for chunk, metadata in graph_manager.get_graph(

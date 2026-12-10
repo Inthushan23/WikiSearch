@@ -6,6 +6,7 @@ STOP_WORDS = None
 
 
 def init_nltk():
+    global STOP_WORDS
     import nltk
     from nltk.corpus import stopwords
 
@@ -23,7 +24,7 @@ def normalize(text: str):
     """
     Clean and format text for NLP processing.
     """
-    if not STOP_WORDS:
+    if STOP_WORDS is None:
         init_nltk()
 
     if text is None:

@@ -3,7 +3,7 @@ from mcp.server.fastmcp import FastMCP
 from tools.wiki_tool.core import wikipedia_search
 import traceback
 
-mcp = FastMCP("WikiSearch", host="127.0.0.1", port=8002)
+mcp = FastMCP("WikiSearch", host="0.0.0.0", port=8002)
 
 
 @mcp.tool()

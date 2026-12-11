@@ -1,0 +1,19 @@
+FROM python:3.12-slim
+
+WORKDIR /app/
+ENV PYTHONPATH=/app
+
+COPY requirements.txt requirements.txt
+
+RUN pip install --no-cache-dir \
+    torch \
+    --index-url https://download.pytorch.org/whl/cpu
+
+# Autres dépendances
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY src/tools/ /app/tools/
+
+EXPOSE 8002
+
+CMD ["python", "tools/wiki_tool/adapters/mcp/server.py"]

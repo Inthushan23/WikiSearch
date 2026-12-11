@@ -1,3 +1,5 @@
+from starlette.requests import Request
+from starlette.responses import JSONResponse
 from mcp.server.fastmcp import FastMCP
 
 from tools.wiki_tool.core import wikipedia_search
@@ -15,6 +17,11 @@ def search_wikipedia(query: str) -> str:
         traceback.print_exc()
         raise
     return result
+
+
+@mcp.custom_route("/health", methods=["GET"])
+async def health_check(request: Request):
+    return JSONResponse({"status": "ok"})
 
 
 if __name__ == "__main__":

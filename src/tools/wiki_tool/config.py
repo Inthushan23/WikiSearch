@@ -1,8 +1,6 @@
 import os
 from pathlib import Path
 
-from config import TOOLS_PATH
-
 
 URL_QDRANT: str = os.getenv("URL_QDRANT", "http://localhost:6333")
 # Collection's name in Qdrant
@@ -10,7 +8,7 @@ COLLECTION_NAME: str = os.getenv("COLLECTION_NAME", "col_wiki_titles")
 
 
 # Paths
-WIKI_TOOL_DIR: str = TOOLS_PATH / "wiki_tool"
+WIKI_TOOL_DIR: str = Path("tools/wiki_tool")
 
 WIKI_DATA_PATH: str = WIKI_TOOL_DIR / "data"
 

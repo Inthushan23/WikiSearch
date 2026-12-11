@@ -1,0 +1,93 @@
+
+services:
+
+  # QDRANT
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks:
+      - wikipedia-network
+    restart: unless-stopped
+
+  # OLLAMA
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - wikipedia-network
+    restart: unless-stopped
+
+  # MCP SERVER
+  mcp-server:
+    image: mcp-server
+    container_name: mcp-server
+    env_file:
+      - .env
+    environment:
+      URL_QDRANT: http://qdrant:6333
+    depends_on:
+      - qdrant
+    networks:
+      - wikipedia-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # BACKEND
+  wikipedia-agent:
+    image: wikipedia-agent
+    container_name: wikipedia-agent
+    ports:
+      - "8000:8000"
+    environment:
+      URL_OLLAMA: http://ollama:11434
+      URL_MCP_SERV: http://mcp-server:8002/mcp
+    depends_on:
+      ollama:
+        condition: service_started
+      mcp-server:
+        condition: service_healthy
+    networks:
+      - wikipedia-network
+    restart: unless-stopped
+
+  # UI
+  wikipedia-agent-ui:
+    image: wikipedia-agent-ui
+    container_name: wikipedia-agent-ui
+    ports:
+      - "8001:8001"
+    env_file:
+      - .env
+    environment:
+      URL_API: http://wikipedia-agent:8000
+    depends_on:
+      - wikipedia-agent
+    networks:
+      - wikipedia-network
+    restart: unless-stopped
+
+volumes:
+  qdrant_data:
+    name: qdrant_storage
+    external: true
+
+  ollama_data:
+    name: ollama
+    external: true
+
+networks:
+  wikipedia-network:
+    driver: bridge

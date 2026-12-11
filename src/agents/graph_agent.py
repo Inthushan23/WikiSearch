@@ -6,14 +6,12 @@ from langchain_ollama import ChatOllama
 
 from langgraph.prebuilt import ToolNode
 
-from config import URL_OLLAMA
+from config import URL_OLLAMA, URL_MCP_SERV
 from agents.agent_state import AgentState
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
 
-client = MultiServerMCPClient(
-    {"wikipedia": {"transport": "http", "url": "http://127.0.0.1:8002/mcp"}}
-)
+client = MultiServerMCPClient({"wikipedia": {"transport": "http", "url": URL_MCP_SERV}})
 
 
 def get_context_length(model_name: str, url: str) -> int:

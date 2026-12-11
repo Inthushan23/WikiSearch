@@ -1,0 +1,20 @@
+# Git
+.git/
+.gitignore
+.gitattributes
+
+
+__pycache__/
+.ruff_cache/
+
+
+.venv/
+
+
+.python-version
+
+# IDE
+.vscode/
+
+
+.env

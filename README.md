@@ -1,42 +1,47 @@
 # WikiSearch
 
 WikiSearch is a local question-answering assistant grounded in Wikipedia.
-It uses Ollama, LangGraph, Qdrant, and an MCP server to find relevant
-information before generating a response.
+It combines Ollama, LangGraph, Qdrant, and an MCP server to retrieve
+fact-based context before generating a response.
 
 ## Features
 
 - LangGraph agent with tool calling
 - Wikipedia search exposed through MCP
-- Hybrid dense and BM25 search in Qdrant
+- Hybrid dense and BM25 retrieval in Qdrant
 - Reranking with `BAAI/bge-reranker-v2-m3`
 - Embeddings with `BAAI/bge-m3`
 - French Wikipedia content
 - Conversation memory through `thread_id`
-- Chainlit interface and FastAPI API
-- Local cache for Wikipedia contexts
+- Chainlit web interface
+- FastAPI endpoints with streamed responses
+- Local caching for Wikipedia contexts
 
 ## Architecture
 
 ```text
-Chainlit / API
-      |
-      v
-FastAPI ----------------------> LangGraph
-                                  |
-                                  v
-                           Wikipedia MCP
-                           127.0.0.1:8002
-                                  |
-                                  v
-                         Qdrant + Wikipedia
-                                  |
-                                  v
-                                Ollama
+Browser
+   |
+   v
+Chainlit :8001
+   |
+   v
+FastAPI :8000
+   |
+   v
+LangGraph
+   |
+   +--> Ollama :11434
+   |
+   +--> Wikipedia MCP server :8002
+              |
+              +--> Qdrant :6333
+              |
+              +--> Wikipedia API
 ```
 
-The MCP server provides the `search_wikipedia` tool. LangGraph retrieves
-this tool when the graph starts and uses it when a factual lookup is
+The MCP server exposes `search_wikipedia`. LangGraph loads the available MCP
+tools when it builds a graph, then calls Wikipedia when a factual lookup is
 needed.
 
 ## Requirements
@@ -46,14 +51,14 @@ needed.
 - Qdrant
 - `uv` recommended
 
-Models offered in the Chainlit interface:
+The Chainlit interface offers these models:
 
 - `qwen3.5:4b`
 - `llama3.2:3b`
 - `lfm3:1.7b`
 
-The default model loaded when the API starts is `qwen3.5:4b`. It must be
-available in Ollama.
+The API loads `qwen3.5:4b` by default, so this model must be available in
+Ollama.
 
 ## Installation
 
@@ -74,20 +79,26 @@ python -m pip install -e .
 
 ## Configuration
 
-Values can be changed with environment variables.
+Configuration values can be overridden with environment variables.
 
 ### Application
 
-File: `src/config.py`
+Defined in `src/config.py`:
 
-| Variable       | Default                    | Description          |
-| -------------- | -------------------------- | -------------------- |
-| `URL_OLLAMA` | `http://localhost:11434` | Ollama server        |
-| `URL_API`    | `http://localhost:8000`  | API used by Chainlit |
+| Variable             | Default                     | Description                                    |
+| -------------------- | --------------------------- | ---------------------------------------------- |
+| `URL_OLLAMA`       | `http://localhost:11434`  | Ollama server                                  |
+| `URL_API`          | `http://localhost:8000`   | API used by Chainlit                           |
+| `URL_MCP_SERV`     | `http://0.0.0.0:8002/mcp` | MCP service URL configured by the application  |
+| `RESPONSE_LATENCY` | `0.075`                   | Response display delay for the terminal client |
+
+The LangGraph MCP client currently connects to
+`http://127.0.0.1:8002/mcp`. The MCP server listens on
+`127.0.0.1:8002`.
 
 ### Wikipedia tool
 
-File: `src/tools/wiki_tool/config.py`
+Defined in `src/tools/wiki_tool/config.py`:
 
 | Variable                  | Default                                | Description                      |
 | ------------------------- | -------------------------------------- | -------------------------------- |
@@ -106,15 +117,12 @@ File: `src/tools/wiki_tool/config.py`
 | `CONTENT_LENGTH_THRESH` | `2000`                               | Content truncation threshold     |
 | `UPLD_BATCH_SIZE`       | `64`                                 | Batch size sent to Qdrant        |
 
-The Wikipedia cache is stored in
+The Wikipedia context cache is stored at
 `src/tools/wiki_tool/data/wiki_context_cache.json`.
 
-## Building the Qdrant index
+## Build the Qdrant index
 
-The creation module is located at
-`src/tools/wiki_tool/core/domain/ai/build_vectorstore.py`.
-
-Run it from the project root:
+Run the vector-store builder from the project root:
 
 ```powershell
 python -m src.tools.wiki_tool.core.domain.ai.build_vectorstore
@@ -122,15 +130,14 @@ python -m src.tools.wiki_tool.core.domain.ai.build_vectorstore
 
 The process:
 
-1. reads the configured titles;
+1. reads configured article titles;
 2. retrieves Wikipedia contexts;
-3. uses the cache when enabled;
+3. uses cached contexts when available;
 4. normalizes the text;
 5. creates dense and BM25 vectors;
-6. adds the points to Qdrant.
+6. uploads the points to Qdrant.
 
-The collection is created with a dense `COSINE` representation and a sparse
-BM25 representation.
+The collection uses a dense `COSINE` vector and a sparse BM25 vector.
 
 Additional scripts:
 
@@ -140,17 +147,17 @@ Additional scripts:
 | `core/scripts/process_csv.py`                | Converts a title CSV into a text file     |
 | `core/scripts/update_vectorstore.py`         | Placeholder for incremental updates       |
 
-## Running the application
+## Run the application
 
-Three processes must be started.
+Start these processes in separate terminals.
 
-### 1. Qdrant
+### 1. Start Qdrant
 
 ```powershell
 docker run --name qdrant -p 6333:6333 -v qdrant_storage:/qdrant/storage qdrant/qdrant
 ```
 
-### 2. Wikipedia MCP server
+### 2. Start the Wikipedia MCP server
 
 ```powershell
 python -m src.tools.wiki_tool.adapters.mcp.server
@@ -158,14 +165,13 @@ python -m src.tools.wiki_tool.adapters.mcp.server
 
 The server listens at `http://127.0.0.1:8002/mcp`.
 
-### 3. FastAPI API
+### 3. Start the FastAPI application
 
 ```powershell
 uv run uvicorn src.api.endpoints:agent_app --host 127.0.0.1 --port 8000
 ```
 
-When it starts, the API automatically loads the graph associated with
-`qwen3.5:4b`.
+The API loads the graph for `qwen3.5:4b` during application startup.
 
 ## API
 
@@ -199,16 +205,16 @@ curl.exe -N -X POST "http://127.0.0.1:8000/ask" `
 
 ## Chainlit interface
 
-With the three services running:
+With Ollama, Qdrant, the MCP server, and the API running:
 
 ```powershell
 uv run chainlit run src/ui/app.py --host 127.0.0.1 --port 8001 -w
 ```
 
-Then open `http://127.0.0.1:8001`.
+Open `http://127.0.0.1:8001`.
 
 Selecting a model calls `/config-graph`. Each message is sent to `/ask` with
-the Chainlit session identifier as `thread_id`.
+the Chainlit session ID as `thread_id`.
 
 ## Project structure
 

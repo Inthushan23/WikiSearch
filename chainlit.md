@@ -8,13 +8,13 @@ research source.
 1. Your question is sent to the FastAPI API.
 2. LangGraph analyzes the question and decides whether to use the Wikipedia tool.
 3. The MCP tool searches for relevant passages in Qdrant.
-4. The search combines dense and BM25 results.
+4. Dense and BM25 results are combined.
 5. A reranker selects the most relevant passages.
 6. Ollama generates a response from the retrieved context.
 
 ## Available models
 
-You can choose from:
+Choose one of the following models:
 
 - `qwen3.5:4b`
 - `llama3.2:3b`
@@ -24,7 +24,7 @@ The selected model must be installed locally in Ollama.
 
 ## Required services
 
-Before using the chat, verify that these services are running:
+Before starting a chat, verify that these services are running:
 
 - Ollama at `http://localhost:11434`
 - Qdrant at `http://localhost:6333`
@@ -33,14 +33,13 @@ Before using the chat, verify that these services are running:
 
 ## Usage tips
 
-- Ask factual questions or request information about subjects available in
-  the Wikipedia index.
-- Use a clear sentence to improve search quality.
+- Ask factual questions about subjects available in the Wikipedia index.
+- Use clear questions to improve retrieval quality.
 - Keep the same chat open to benefit from conversation memory.
 - Verify important information before using it in critical contexts.
 
 ## Limitations
 
-Responses depend on the quality of the Qdrant index, the available Wikipedia
-articles, and the selected Ollama model. A response may contain errors or
-incomplete information.
+Responses depend on the Qdrant index, the available Wikipedia articles,
+and the selected Ollama model. A response may contain errors or incomplete
+information.
